@@ -1,29 +1,19 @@
 # -*- coding: utf-8 -*-
 """
-Created on Wed Mar 17 11:51:11 2021
+Splits a whole number into its base 240 DIGITS (each one from 0 to 239).
 
 @author: Usuario
 """
 
 
-
-def newSystem(x):
-    digitList=[]
-    i=0
-    dig0=241
-    while dig0 >= 240:
-        expo=240**i
-        dig0=int(x / expo)
-        i += 1
-    digitList.append(dig0)
-    rest=x % expo
-    i -=1
-    while i >= 1:
-        i -= 1
-        digN=int(rest/ (240 ** i))
-        digitList.append(digN)
-        rest= x % (240 ** i)
+def newSystem(x, base=240):
+    if x < 0 or x != int(x):
+        raise ValueError('newSystem only takes whole numbers from 0 up')
+    x = int(x)
+    digitList = [x % base]
+    x = x // base  # whole-number division: x / base rounds, and breaks big numbers
+    while x > 0:
+        digitList.append(x % base)
+        x = x // base
+    digitList.reverse()
     return digitList
-
-
-   

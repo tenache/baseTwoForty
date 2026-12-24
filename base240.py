@@ -1,18 +1,11 @@
 # -*- coding: utf-8 -*-
 """
-Spyder Editor
-
-This is a temporary script file.
+Whole numbers to base 240, as a list of DIGITS. For text, fractions and
+reading back, see text240.py.
 """
 from inside240 import inside240
 from newSystem import newSystem
 
-def base240(x,Printing=True):
-    Twofortydigits=[]
-    digitList=newSystem(x)
-    for i in range(len(digitList)):
-        Twofortydigits.append(inside240(digitList[i],Printing))
-        # print(Twofortydigits[i]) 
-    return Twofortydigits
 
-    
+def base240(x, Printing=True):
+    return [inside240(digit, Printing) for digit in newSystem(x)]

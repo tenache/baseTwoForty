@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Base 240</title>
+<style>
+:root { color-scheme: light dark; --bg: #faf6ee; --card: #fffdf8; --ink: #2b2118; --soft: #75665a; --line: #e0d5c4; --copper: #a8521f; --pale: #f0d9c5; --bad: #a32020; }
+@media (prefers-color-scheme: dark) { :root { --bg: #1b1713; --card: #25201b; --ink: #f0e7da; --soft: #ad9d8d; --line: #41382f; --copper: #e58a4e; --pale: #54331d; --bad: #ff9a8f; } }
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 860px; padding: 32px 18px 64px; background: var(--bg); color: var(--ink); font: 17px/1.5 Georgia, 'Times New Roman', serif; font-variant-numeric: lining-nums; }
+h1 { font-size: 40px; margin: 0; } h2 { font-size: 23px; margin: 0 0 6px; }
+p { margin: 0 0 14px; } .soft { color: var(--soft); }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-top: 22px; }
+input { width: 100%; font: 24px Georgia, serif; font-variant-numeric: lining-nums; padding: 10px 14px; color: var(--ink); background: var(--bg); border: 1px solid var(--soft); border-radius: 10px; }
+button { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 9px; cursor: pointer; padding: 5px 12px; }
+button:hover { border-color: var(--copper); } :focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+.chips, .keys { display: flex; flex-wrap: wrap; gap: 7px; margin: 12px 0; }
+.keys button { min-width: 46px; min-height: 48px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; font-size: 20px; line-height: 1.1; padding: 5px; }
+.keys small { font-size: 12px; color: var(--soft); }
+.number { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin: 16px 0 6px; min-height: 74px; }
+.digit { text-align: center; } .digit > span { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 50px; height: 50px; padding: 0 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font-size: 27px; }
+.digit small { color: var(--soft); font-size: 13px; }
+.rep { border-top: 3px solid var(--copper); padding-top: 4px; margin-top: -7px; }
+.mark { font-size: 34px; line-height: 50px; }
+.sym { width: 34px; height: 34px; vertical-align: middle; flex: none; }
+.small .number { margin: 0; min-height: 0; gap: 4px; } .small .digit > span { height: 38px; min-width: 38px; font-size: 20px; padding: 0 5px; } .small .digit small { display: none; } .small .sym { width: 26px; height: 26px; } .small .mark { line-height: 38px; font-size: 24px; }
+.key { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 10px; text-align: center; } .key .sym { width: 54px; height: 54px; }
+.wide { overflow-x: auto; } table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.over { border-top: 2px solid var(--copper); } .bad { color: var(--bad); } output { display: block; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<h1>Base 240</h1>
+<p class="soft">Counting like a pound had 240 pennies, because it did.</p>
+
+<section>
+  <h2>The eight special symbols</h2>
+  <p>Each one is a neat piece of 240, so each one is also a fraction. The picture shows which.</p>
+  <div class="key" id="key"></div>
+  <p class="soft" style="margin-top:14px">1 to 9 are themselves, and A to J are 10 to 19. Add symbols up to make any digit from 0 to 239.</p>
+</section>
+
+<section>
+  <h2><label for="sum">Type a number, a fraction or a sum</label></h2>
+  <input id="sum" autocomplete="off" spellcheck="false" value="1/3 + 1/4">
+  <div class="chips" id="chips"></div>
+  <output id="written" for="sum"></output>
+</section>
+
+<section>
+  <h2><label for="text">Now write in base 240</label></h2>
+  <p class="soft">Tap symbols to build a digit, / to start the next digit, and . for fractions. Brackets go around a part that repeats forever.</p>
+  <input id="text" autocomplete="off" spellcheck="false">
+  <div class="keys" id="keys"></div>
+  <output id="read" for="text"></output>
+  <button id="use" hidden>Use it in a sum above</button>
+</section>
+
+<section>
+  <h2>Who is best at fractions?</h2>
+  <p>A line over the digits means they repeat forever. Base 10 has to do that six times here, base 240 twice, and base 2,520 (silly, but it has a 7 in it) only once.</p>
+  <div class="wide"><table><thead><tr><th></th><th>Base 10</th><th>Base 240</th><th>Base 2,520</th></tr></thead><tbody id="fractions"></tbody></table></div>
+  <p class="soft" style="margin-top:12px">Base 2,520 has no symbols yet, so its digits are shown as numbers in [brackets].</p>
+</section>
+
+<script src="base240.js"></script>
+<script>
+const B = Base240, $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+const commas = s => s.replace(/\B(?=(\d{3})+$)/g, ',');
+
+// A circle cut into n equal slices, with one filled in: 1/n of 240.
+function symbol(v) {
+  if (v < 20) return `<b>${B.symbols.get(v)}</b>`;
+  const n = 240 / v, at = k => { const a = 2 * Math.PI * k / n; return `${(20 + 17 * Math.sin(a)).toFixed(2)} ${(20 - 17 * Math.cos(a)).toFixed(2)}`; };
+  let cuts = '';
+  for (let k = 0; k < n; k++) cuts += `M20 20L${at(k)}`;
+  return `<svg class="sym" viewBox="0 0 40 40" role="img" aria-label="${v}"><circle cx="20" cy="20" r="17" fill="var(--pale)"/><path d="M20 20L${at(0)}A17 17 0 0 1 ${at(1)}Z" fill="var(--copper)"/><path d="${cuts}" stroke="var(--ink)" fill="none"/><circle cx="20" cy="20" r="17" fill="none" stroke="var(--ink)" stroke-width="2"/></svg>`;
+}
+const digit = v => `<div class="digit"><span>${v ? B.spellings[v].map(symbol).join('') : '<b>0</b>'}</span><small>${v}</small></div>`;
+
+function draw(x, most = 24) {
+  const e = B.expand(x, 240, 1000), mark = s => `<div class="mark">${s}</div>`;
+  let html = (e.negative ? mark('−') : '') + e.int.map(digit).join('');
+  if (e.digits.length) html += mark('.');
+  e.digits.slice(0, most).forEach((v, i) => {
+    html += e.repeatAt >= 0 && i >= e.repeatAt ? digit(v).replace('"digit"', '"digit rep"') : digit(v);
+  });
+  if (e.digits.length > most || e.cut) html += mark('…');
+  return `<div class="number">${html}</div>`;
+}
+
+function plain(x, base = 10, most = 40) {
+  const e = B.expand(x, base, 1000), show = v => base === 10 ? String(v) : `[${v}]`;
+  const kept = e.digits.slice(0, most), at = e.repeatAt < 0 ? kept.length : e.repeatAt;
+  let html = (e.negative ? '−' : '') + (base === 10 ? commas(e.int.join('')) : e.int.map(show).join(''));
+  if (kept.length) html += '.' + kept.slice(0, at).map(show).join('');
+  if (at < kept.length) html += `<span class="over">${kept.slice(at).map(show).join('')}</span>`;
+  return html + (e.digits.length > most || e.cut ? '…' : '');
+}
+const asFraction = x => (x.n < 0n ? '−' : '') + commas(String(x.n < 0n ? -x.n : x.n)) + '/' + commas(String(x.d));
+const inTen = x => plain(x) + (x.d > 1n ? ` <span class="soft">= ${asFraction(x)}</span>` : '');
+const problem = e => `<p class="bad">${esc(e.message)}</p>`;
+
+function write() {
+  const text = $('sum').value;
+  if (!text.trim()) { $('written').innerHTML = ''; return; }
+  try {
+    const x = B.calculate(text);
+    $('written').innerHTML = draw(x) + `<p>In base 10: ${inTen(x)}</p>`;
+  } catch (e) { $('written').innerHTML = problem(e); }
+}
+
+let last = null;
+function read() {
+  const text = $('text').value;
+  last = null;
+  if (!text.trim()) $('read').innerHTML = '';
+  else try {
+    last = B.fromText(text);
+    $('read').innerHTML = draw(last) + `<p>In base 10: ${inTen(last)}</p>`;
+  } catch (e) { $('read').innerHTML = problem(e); }
+  $('use').hidden = !last;
+}
+
+$('key').innerHTML = B.BIG.map(v => `<div>${symbol(v)}<br><b>${v}</b><br><span class="soft">1/${240 / v}</span></div>`).join('');
+
+for (const t of ['2,520', '5,040', '1/7', '108', '0.1 + 0.2', '20 × 12']) {
+  const b = document.createElement('button');
+  b.textContent = t;
+  b.onclick = () => { $('sum').value = t; write(); };
+  $('chips').append(b);
+}
+
+function key(html, label, change) {
+  const b = document.createElement('button');
+  b.innerHTML = html;
+  b.setAttribute('aria-label', label);
+  b.onclick = () => { $('text').value = change($('text').value); read(); };
+  $('keys').append(b);
+}
+for (const v of B.BIG) key(symbol(v) + `<small>${v}</small>`, String(v), t => t + B.symbols.get(v));
+for (let v = 1; v < 20; v++) key(B.symbols.get(v) + (v > 9 ? `<small>${v}</small>` : ''), String(v), t => t + B.symbols.get(v));
+key('0', '0', t => t + '0');
+key('/', 'next digit', t => t + ' / ');
+key('.', 'point', t => t + ' . ');
+key('(', 'start repeating', t => t + '(');
+key(')', 'end repeating', t => t + ')');
+key('⌫', 'delete last', t => [...t.trimEnd()].slice(0, -1).join('').trimEnd());
+key('Clear', 'clear', () => '');
+
+$('use').onclick = () => {
+  $('sum').value = last.d === 1n ? String(last.n) : `(${last.n}/${last.d})`;
+  write();
+  $('sum').focus();
+};
+$('sum').oninput = write;
+$('text').oninput = read;
+$('text').value = [B.symbols.get(10), B.symbols.get(120)].join(' / ');
+
+for (let n = 2; n <= 12; n++) {
+  const x = B.frac(1n, BigInt(n));
+  $('fractions').innerHTML += `<tr><th>1/${n}</th><td>${plain(x)}</td><td class="small">${draw(x)}</td><td>${plain(x, 2520)}</td></tr>`;
+}
+write();
+read();
+</script>
+</body>
+</html>
